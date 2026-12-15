@@ -1,0 +1,754 @@
+{
+  "id": "exam_pyexam",
+  "title": "Python Programming Test (Basics to NumPy)",
+  "duration": 60,
+  "passingMarks": 31,
+  "startDate": "2026-12-16T00:00",
+  "endDate": "2026-12-16T23:59",
+  "shuffleQuestions": true,
+  "shuffleOptions": true,
+  "showResultToStudent": false,
+  "resumeWindow": 60,
+  "questions": [
+    {
+      "id": "pyexam_q1",
+      "type": "mcq",
+      "questionText": "Which keyword is used to define a function in Python?",
+      "marks": 1,
+      "options": [
+        "function",
+        "def",
+        "fun",
+        "define"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q2",
+      "type": "mcq",
+      "questionText": "Which symbol is used for a single-line comment in Python?",
+      "marks": 1,
+      "options": [
+        "//",
+        "/*",
+        "#",
+        "--"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q3",
+      "type": "mcq",
+      "questionText": "What is the output of print(type(10))?",
+      "marks": 1,
+      "options": [
+        "<class 'float'>",
+        "<class 'int'>",
+        "<class 'str'>",
+        "<class 'number'>"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q4",
+      "type": "mcq",
+      "questionText": "Which of the following is a valid variable name?",
+      "marks": 1,
+      "options": [
+        "2name",
+        "my-name",
+        "my_name",
+        "class"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q5",
+      "type": "mcq",
+      "questionText": "What is the output of 7 // 2?",
+      "marks": 1,
+      "options": [
+        "3.5",
+        "4",
+        "3",
+        "1"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q6",
+      "type": "mcq",
+      "questionText": "Which operator is used for exponentiation?",
+      "marks": 1,
+      "options": [
+        "^",
+        "**",
+        "//",
+        "%%"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q7",
+      "type": "mcq",
+      "questionText": "What is the result of bool(0)?",
+      "marks": 1,
+      "options": [
+        "True",
+        "False",
+        "0",
+        "None"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q8",
+      "type": "mcq",
+      "questionText": "Which function converts a value to an integer?",
+      "marks": 1,
+      "options": [
+        "str()",
+        "float()",
+        "int()",
+        "chr()"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q9",
+      "type": "mcq",
+      "questionText": "What is the output of len('Python')?",
+      "marks": 1,
+      "options": [
+        "5",
+        "6",
+        "7",
+        "Error"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q10",
+      "type": "mcq",
+      "questionText": "Which data type stores True or False?",
+      "marks": 1,
+      "options": [
+        "int",
+        "bool",
+        "str",
+        "list"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q11",
+      "type": "mcq",
+      "questionText": "What is the output of 'Py' + 'thon'?",
+      "marks": 1,
+      "options": [
+        "Py thon",
+        "Python",
+        "Py+thon",
+        "Error"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q12",
+      "type": "mcq",
+      "questionText": "Which method converts a string to lowercase?",
+      "marks": 1,
+      "options": [
+        "lower()",
+        "lowercase()",
+        "small()",
+        "casefolding()"
+      ],
+      "correctOptionIndex": 0
+    },
+    {
+      "id": "pyexam_q13",
+      "type": "mcq",
+      "questionText": "What does 'Python'[0] return?",
+      "marks": 1,
+      "options": [
+        "y",
+        "P",
+        "n",
+        "Error"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q14",
+      "type": "mcq",
+      "questionText": "Which slice returns the first three characters of s?",
+      "marks": 1,
+      "options": [
+        "s[1:3]",
+        "s[0:3]",
+        "s[:2]",
+        "s[3:0]"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q15",
+      "type": "mcq",
+      "questionText": "Are Python strings mutable?",
+      "marks": 1,
+      "options": [
+        "Yes",
+        "No",
+        "Only numeric strings",
+        "Only empty strings"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q16",
+      "type": "mcq",
+      "questionText": "Which collection is ordered and mutable?",
+      "marks": 1,
+      "options": [
+        "tuple",
+        "set",
+        "list",
+        "frozenset"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q17",
+      "type": "mcq",
+      "questionText": "Which method adds one item to the end of a list?",
+      "marks": 1,
+      "options": [
+        "add()",
+        "append()",
+        "insert_end()",
+        "push()"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q18",
+      "type": "mcq",
+      "questionText": "What is the output of [1, 2, 3][1]?",
+      "marks": 1,
+      "options": [
+        "1",
+        "2",
+        "3",
+        "Error"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q19",
+      "type": "mcq",
+      "questionText": "Which list method removes and returns the last item by default?",
+      "marks": 1,
+      "options": [
+        "remove()",
+        "delete()",
+        "pop()",
+        "clear()"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q20",
+      "type": "mcq",
+      "questionText": "What is the result of len((4, 5, 6))?",
+      "marks": 1,
+      "options": [
+        "2",
+        "3",
+        "4",
+        "Error"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q21",
+      "type": "mcq",
+      "questionText": "Which brackets are commonly used to create a tuple?",
+      "marks": 1,
+      "options": [
+        "[]",
+        "{}",
+        "()",
+        "<>"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q22",
+      "type": "mcq",
+      "questionText": "Which collection automatically removes duplicate values?",
+      "marks": 1,
+      "options": [
+        "list",
+        "tuple",
+        "set",
+        "string"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q23",
+      "type": "mcq",
+      "questionText": "How do you access the value for key 'name' in dictionary d?",
+      "marks": 1,
+      "options": [
+        "d.name",
+        "d['name']",
+        "d(name)",
+        "d->name"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q24",
+      "type": "mcq",
+      "questionText": "Which dictionary method returns key-value pairs?",
+      "marks": 1,
+      "options": [
+        "keys()",
+        "values()",
+        "items()",
+        "pairs()"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q25",
+      "type": "mcq",
+      "questionText": "What does the break statement do?",
+      "marks": 1,
+      "options": [
+        "Skips one iteration",
+        "Ends the loop",
+        "Restarts the program",
+        "Pauses the loop"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q26",
+      "type": "mcq",
+      "questionText": "What does continue do inside a loop?",
+      "marks": 1,
+      "options": [
+        "Ends the program",
+        "Exits the loop",
+        "Skips to the next iteration",
+        "Repeats the same statement"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q27",
+      "type": "mcq",
+      "questionText": "Which loop is generally used to iterate over a sequence?",
+      "marks": 1,
+      "options": [
+        "switch",
+        "for",
+        "do-while",
+        "repeat"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q28",
+      "type": "mcq",
+      "questionText": "What is the output of list(range(1, 5))?",
+      "marks": 1,
+      "options": [
+        "[1, 2, 3, 4, 5]",
+        "[1, 2, 3, 4]",
+        "[0, 1, 2, 3, 4]",
+        "[2, 3, 4, 5]"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q29",
+      "type": "mcq",
+      "questionText": "What is the purpose of return in a function?",
+      "marks": 1,
+      "options": [
+        "Print a value",
+        "Send a result back to the caller",
+        "Define a loop",
+        "Import a module"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q30",
+      "type": "mcq",
+      "questionText": "What is a default argument?",
+      "marks": 1,
+      "options": [
+        "An argument with a preset value",
+        "An argument that must be omitted",
+        "A global variable",
+        "A return type"
+      ],
+      "correctOptionIndex": 0
+    },
+    {
+      "id": "pyexam_q31",
+      "type": "mcq",
+      "questionText": "Which keyword is used to create a class?",
+      "marks": 1,
+      "options": [
+        "object",
+        "class",
+        "struct",
+        "create"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q32",
+      "type": "mcq",
+      "questionText": "What is __init__ commonly used for?",
+      "marks": 1,
+      "options": [
+        "Destroying an object",
+        "Initializing a new object",
+        "Importing a class",
+        "Printing an object"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q33",
+      "type": "mcq",
+      "questionText": "In a method, what does self refer to?",
+      "marks": 1,
+      "options": [
+        "The parent class",
+        "The current instance",
+        "The module",
+        "A global object"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q34",
+      "type": "mcq",
+      "questionText": "What is inheritance?",
+      "marks": 1,
+      "options": [
+        "Hiding data",
+        "A class acquiring features of another class",
+        "Repeating a loop",
+        "Converting data types"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q35",
+      "type": "mcq",
+      "questionText": "Which block handles an exception?",
+      "marks": 1,
+      "options": [
+        "try",
+        "except",
+        "finally",
+        "raise"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q36",
+      "type": "mcq",
+      "questionText": "Which block usually runs whether an exception occurs or not?",
+      "marks": 1,
+      "options": [
+        "else",
+        "except",
+        "finally",
+        "break"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q37",
+      "type": "mcq",
+      "questionText": "Which keyword manually raises an exception?",
+      "marks": 1,
+      "options": [
+        "error",
+        "throw",
+        "raise",
+        "except"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q38",
+      "type": "mcq",
+      "questionText": "Which mode opens a file for reading?",
+      "marks": 1,
+      "options": [
+        "'w'",
+        "'a'",
+        "'r'",
+        "'x'"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q39",
+      "type": "mcq",
+      "questionText": "What does the with statement help with when working with files?",
+      "marks": 1,
+      "options": [
+        "Automatic resource cleanup",
+        "Faster typing",
+        "Creating classes",
+        "Sorting file contents"
+      ],
+      "correctOptionIndex": 0
+    },
+    {
+      "id": "pyexam_q40",
+      "type": "mcq",
+      "questionText": "Which keyword imports a module?",
+      "marks": 1,
+      "options": [
+        "include",
+        "using",
+        "import",
+        "package"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q41",
+      "type": "mcq",
+      "questionText": "Which Python library is commonly used for numerical arrays?",
+      "marks": 1,
+      "options": [
+        "NumPy",
+        "Flask",
+        "Django",
+        "Tkinter"
+      ],
+      "correctOptionIndex": 0
+    },
+    {
+      "id": "pyexam_q42",
+      "type": "mcq",
+      "questionText": "Which alias is commonly used when importing NumPy?",
+      "marks": 1,
+      "options": [
+        "np",
+        "num",
+        "n",
+        "py"
+      ],
+      "correctOptionIndex": 0
+    },
+    {
+      "id": "pyexam_q43",
+      "type": "mcq",
+      "questionText": "Which NumPy function creates an array from a Python list?",
+      "marks": 1,
+      "options": [
+        "np.list()",
+        "np.array()",
+        "np.make()",
+        "np.convert()"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q44",
+      "type": "mcq",
+      "questionText": "What is the attribute for the number of dimensions of an array?",
+      "marks": 1,
+      "options": [
+        "size",
+        "shape",
+        "ndim",
+        "dtype"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q45",
+      "type": "mcq",
+      "questionText": "What does arr.shape return?",
+      "marks": 1,
+      "options": [
+        "Data type",
+        "Dimensions along each axis",
+        "Total bytes",
+        "Maximum value"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q46",
+      "type": "mcq",
+      "questionText": "Which NumPy attribute gives the total number of elements?",
+      "marks": 1,
+      "options": [
+        "ndim",
+        "size",
+        "shape",
+        "itemsize"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q47",
+      "type": "mcq",
+      "questionText": "Which function creates an array filled with zeros?",
+      "marks": 1,
+      "options": [
+        "np.empty()",
+        "np.zeros()",
+        "np.ones()",
+        "np.fullones()"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q48",
+      "type": "mcq",
+      "questionText": "Which function creates evenly spaced values using a step size?",
+      "marks": 1,
+      "options": [
+        "np.linspace()",
+        "np.arange()",
+        "np.random()",
+        "np.reshape()"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q49",
+      "type": "mcq",
+      "questionText": "Which function changes the shape of an array without changing its data?",
+      "marks": 1,
+      "options": [
+        "np.resize()",
+        "np.reshape()",
+        "np.sort()",
+        "np.flatten()"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q50",
+      "type": "mcq",
+      "questionText": "What does np.mean(arr) calculate?",
+      "marks": 1,
+      "options": [
+        "Median",
+        "Sum",
+        "Arithmetic average",
+        "Standard deviation"
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "id": "pyexam_q51",
+      "type": "mcq",
+      "questionText": "Which function returns the largest value in a NumPy array?",
+      "marks": 1,
+      "options": [
+        "np.min()",
+        "np.max()",
+        "np.mean()",
+        "np.sum()"
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "id": "pyexam_q52",
+      "type": "coding",
+      "questionText": "Find the Second Largest Distinct Number\n\nWrite a function second_largest(numbers) that returns the second largest distinct number in a list without using sort() or max(). If a second distinct largest value does not exist, return the message \"Second largest distinct number does not exist\".\n\nSample input: [10, 5, 20, 8, 20, 15]\nSample output: 15",
+      "marks": 5,
+      "codingLanguage": "python",
+      "codeTemplate": "def second_largest(numbers):\n    # write your code here\n    pass\n",
+      "testCases": [
+        {
+          "input": "[10, 5, 20, 8, 20, 15]",
+          "expected": "15"
+        },
+        {
+          "input": "[3, 9, 1, 7]",
+          "expected": "7"
+        },
+        {
+          "input": "[5, 5, 5]",
+          "expected": "Second largest distinct number does not exist"
+        },
+        {
+          "input": "[1, 2]",
+          "expected": "1"
+        },
+        {
+          "input": "[-5, -1, -3]",
+          "expected": "-3"
+        },
+        {
+          "input": "[7]",
+          "expected": "Second largest distinct number does not exist"
+        },
+        {
+          "input": "[]",
+          "expected": "Second largest distinct number does not exist"
+        },
+        {
+          "input": "[2, 2, 3, 3]",
+          "expected": "2"
+        }
+      ],
+      "forbiddenCalls": [
+        "sort",
+        "sorted",
+        "max"
+      ]
+    },
+    {
+      "id": "pyexam_q53",
+      "type": "coding",
+      "questionText": "Count the Frequency of Each Character\n\nWrite a function char_frequency(text) that counts how many times each character appears in a string and returns a dictionary. Ignore spaces and treat uppercase and lowercase letters as the same.\n\nSample input: \"Python Programming\"\nSample output: {'p': 2, 'y': 1, 't': 1, 'h': 1, 'o': 2, 'n': 2, 'r': 2, 'g': 2, 'a': 1, 'm': 2, 'i': 1}",
+      "marks": 5,
+      "codingLanguage": "python",
+      "codeTemplate": "def char_frequency(text):\n    # write your code here\n    pass\n",
+      "testCases": [
+        {
+          "input": "\"Python Programming\"",
+          "expected": "{'p': 2, 'y': 1, 't': 1, 'h': 1, 'o': 2, 'n': 2, 'r': 2, 'g': 2, 'a': 1, 'm': 2, 'i': 1}"
+        },
+        {
+          "input": "\"Aa Bb\"",
+          "expected": "{'a': 2, 'b': 2}"
+        },
+        {
+          "input": "\"\"",
+          "expected": "{}"
+        },
+        {
+          "input": "\"   \"",
+          "expected": "{}"
+        },
+        {
+          "input": "\"AAaa\"",
+          "expected": "{'a': 4}"
+        }
+      ]
+    }
+  ]
+}

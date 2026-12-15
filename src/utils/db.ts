@@ -16,6 +16,7 @@ export interface Question {
   codingLanguage?: 'javascript' | 'python' | 'cpp' | 'java';
   codeTemplate?: string;
   testCases?: Array<{ input: string; expected: string }>;
+  forbiddenCalls?: string[]; // Python questions: calls the student's code must not use (e.g. sort, max)
 }
 
 export interface Exam {

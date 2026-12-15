@@ -4,6 +4,7 @@ import type { Exam, Question, Result } from '../utils/db';
 import { startSecuritySystem, stopSecuritySystem, requestFullscreen, getViolationLog, getCameraCaptures } from '../utils/security';
 import { saveResultToGoogleSheet, formatDuration } from '../utils/helpers';
 import { transpileJavaToJS, extractMethodName, runTestCase } from '../utils/javaTranspiler';
+import { runPythonFunctionTests, warmUpPython } from '../utils/pythonRunner';
 
 import { showModal, showConfirm, showToast } from '../utils/notifications';
 import WarningOverlay from './WarningOverlay';
@@ -20,6 +21,9 @@ interface ExamEngineProps {
   activeDraft: Result | null;
   onFinished: (result: Result, uploadSuccess: boolean) => void;
 }
+
+// Python coding questions run through the in-browser Python engine instead of the Java sandbox
+const isPy = (q: Question) => q.codingLanguage === 'python' && (q.type === 'coding' || q.type === 'practical-java');
 
 function cleanSql(sql: string): string {
   return sql
@@ -213,6 +217,11 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
 
   const activeQ = questions[activeQuestionIdx];
   const activeAnswer = activeQ ? (answers[activeQ.id] || '') : '';
+
+  // Load the Python engine in the background so Run / Submit are instant and grading never waits on a download
+  useEffect(() => {
+    if (questions.some(isPy)) warmUpPython();
+  }, [questions]);
 
   // 1. Structure questions and shuffles
   useEffect(() => {
@@ -505,6 +514,23 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
     window.addEventListener('mouseup', onMouseUp);
   };
 
+  // Runs a Python question's test cases and shows them in the console panel
+  const runPythonQuestion = async (q: Question) => {
+    showToast('Running Python tests... (the first run can take a few seconds)', 'info');
+    const userCode = answers[q.id] || q.codeTemplate || '';
+    updateResultDraft(
+      resultIdRef.current,
+      { ...answers, [q.id]: userCode },
+      getViolationLog(),
+      getCameraCaptures()
+    ).catch(err => console.error("Draft update failed:", err));
+    const results = await runPythonFunctionTests(userCode, q.codeTemplate, q.testCases || [], { forbidden: q.forbiddenCalls });
+    setSandboxOutputs(prev => ({ ...prev, [q.id]: results }));
+    const passed = results.filter(r => r.passed).length;
+    showToast(`Python tests: ${passed}/${results.length} passed`, passed === results.length ? 'success' : 'warning');
+    return results;
+  };
+
   const handleRunHtmlCode = () => {
     if (activeQ && activeQ.type === 'practical-html' && iframeRef.current) {
       showToast('Rendering HTML...', 'info');
@@ -564,6 +590,24 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
     }
 
     if ((q.type !== 'coding' && q.type !== 'practical-java') || !q.testCases) return;
+
+    if (isPy(q)) {
+      runPythonQuestion(q).then(results => {
+        if (!results) return;
+        const passCount = results.filter(r => r.passed).length;
+        const passedAll = passCount === results.length;
+        setSubmissionFeedback(prev => ({
+          ...prev,
+          [q.id]: {
+            passed: passedAll,
+            message: passedAll
+              ? `✓ Code Submitted! Passed all ${passCount}/${results.length} test cases.`
+              : `✗ Code Submitted. Passed ${passCount}/${results.length} test cases. Adjust your logic and submit again.`
+          }
+        }));
+      });
+      return;
+    }
     
     handleRunCode(q);
     
@@ -623,6 +667,8 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
   const handleRunCode = (q: Question) => {
 
     if ((q.type !== 'coding' && q.type !== 'practical-java') || !q.testCases) return;
+
+    if (isPy(q)) { runPythonQuestion(q); return; }
     
     showToast('Executing code...', 'info');
 
@@ -684,9 +730,11 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
       const end = target.selectionEnd;
       const val = target.value;
       
-      const newVal = val.substring(0, start) + '  ' + val.substring(end);
+      const q = questions.find(x => x.id === target.name);
+      const pad = q && isPy(q) ? '    ' : '  ';
+      const newVal = val.substring(0, start) + pad + val.substring(end);
       target.value = newVal;
-      target.selectionStart = target.selectionEnd = start + 2;
+      target.selectionStart = target.selectionEnd = start + pad.length;
 
       handleSelectOption(target.name, newVal);
     }
@@ -709,6 +757,14 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
     let wrongAnswers = 0;
     let totalMarks = 0;
     let marksObtained = 0;
+
+    // Python questions are graded with the same test cases students saw (run before the synchronous scoring loop)
+    const pyPass: Record<string, { pass: number; total: number }> = {};
+    for (const q of questions) {
+      if (!isPy(q)) continue;
+      const res = await runPythonFunctionTests(answers[q.id] || q.codeTemplate || '', q.codeTemplate, q.testCases || [], { forbidden: q.forbiddenCalls });
+      pyPass[q.id] = { pass: res.filter(r => r.passed).length, total: Math.max(1, res.length) };
+    }
 
     questions.forEach(q => {
       totalMarks += q.marks;
@@ -769,6 +825,15 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
           } else {
             wrongAnswers++;
           }
+        }
+      } else if (isPy(q)) {
+        const { pass, total } = pyPass[q.id] || { pass: 0, total: 1 };
+        if (pass === total) {
+          correctAnswers++;
+          marksObtained += q.marks;
+        } else {
+          wrongAnswers++;
+          if (pass > 0) marksObtained += Math.floor((pass / total) * q.marks);
         }
       } else if (q.type === 'coding' || q.type === 'practical-java') {
         const userCode = ans || q.codeTemplate || '';
@@ -1144,7 +1209,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
                 {splitter}
                 <div className="xm-ws__right">
                   <div className="xm-ws__bar">
-                    <span className="xm-ws__lang">Java (JDK 21)</span>
+                    <span className="xm-ws__lang">{isPy(activeQ) ? 'Python 3' : 'Java (JDK 21)'}</span>
                     <div className="xm-ws__btns">
                       <button className="ui-btn ui-btn--secondary" onClick={() => handleRunCode(activeQ)}><Play size={15} strokeWidth={1.75} /> Run code</button>
                       <button className="ui-btn ui-btn--ok" onClick={() => handleSubmitCode(activeQ)}><Rocket size={15} strokeWidth={1.75} /> Submit code</button>

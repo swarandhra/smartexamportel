@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../utils/theme';
 import OverviewTab from './admin/OverviewTab';
+import { runPythonFunctionTests } from '../utils/pythonRunner';
 import StudentsTab from './admin/StudentsTab';
 import '../styles/admin.css';
 
@@ -238,6 +239,27 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState('');
+
+  // Python questions are re-graded in the browser for the audit breakdown
+  const [pyGrades, setPyGrades] = useState<Record<string, { pass: number; total: number }>>({});
+  useEffect(() => {
+    setPyGrades({});
+    if (!selectedResult) return;
+    const ex = exams.find(e => e.id === selectedResult.examId);
+    const pyQs = (ex?.questions || []).filter(q => q.codingLanguage === 'python' && (q.type === 'coding' || q.type === 'practical-java'));
+    if (pyQs.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const m: Record<string, { pass: number; total: number }> = {};
+      for (const q of pyQs) {
+        const r = await runPythonFunctionTests(selectedResult.answers[q.id] || q.codeTemplate || '', q.codeTemplate, q.testCases || [], { forbidden: q.forbiddenCalls });
+        m[q.id] = { pass: r.filter(x => x.passed).length, total: Math.max(1, r.length) };
+        if (cancelled) return;
+      }
+      if (!cancelled) setPyGrades(m);
+    })();
+    return () => { cancelled = true; };
+  }, [selectedResult, exams]);
 
   // UI-only state
   const [theme, toggleTheme] = useTheme();
@@ -579,7 +601,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         correctAnswer: q.correctAnswer || undefined,
         codingLanguage: q.codingLanguage || undefined,
         codeTemplate: q.codeTemplate || undefined,
-        testCases: q.testCases || undefined
+        testCases: q.testCases || undefined,
+        forbiddenCalls: q.forbiddenCalls || undefined
       }));
 
       // Compute total marks dynamically from the questions
@@ -760,6 +783,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           if (userHtml.includes('<form') && userHtml.includes('<input') && userHtml.length > q.codeTemplate!.length + 20) {
             isCorrect = true;
           }
+        }
+      } else if (q.codingLanguage === 'python' && (q.type === 'coding' || q.type === 'practical-java')) {
+        const g = pyGrades[q.id];
+        if (g) {
+          if (g.pass === g.total) isCorrect = true;
+          else if (g.pass > 0) partialMarks = Math.floor((g.pass / g.total) * q.marks);
         }
       } else if (q.type === 'coding' || q.type === 'practical-java') {
         const userCode = ans || q.codeTemplate || '';
