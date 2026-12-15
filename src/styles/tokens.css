@@ -88,6 +88,21 @@
   --preview-line: #cbd5e1;
   --preview-text: #334155;
 
+  /* Code editor syntax colours (the workspace is always dark, so one palette serves both themes) */
+  --code-cmt: #8b93a1;
+  --code-str: #98c379;
+  --code-num: #d19a66;
+  --code-kw: #c678dd;
+  --code-bi: #56b6c2;
+  --code-fn: #61afef;
+  --code-typ: #e5c07b;
+  --code-op: #b6becd;
+  --code-tag: #e06c75;
+  --code-attr: #d19a66;
+  --code-caret: #7dd3fc;
+  --code-sel: rgba(125, 211, 252, .25);
+  --code-active-line: #cbd5e1;
+
   /* Spacing, radii, z-index, motion, type (no colours) */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
   --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;

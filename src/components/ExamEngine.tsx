@@ -9,7 +9,8 @@ import { runPythonFunctionTests, warmUpPython } from '../utils/pythonRunner';
 import { showModal, showConfirm, showToast } from '../utils/notifications';
 import WarningOverlay from './WarningOverlay';
 import { Clock, Menu, X, Flag, Eraser, ArrowLeft, ArrowRight, Send, Check, Play, Rocket, Globe, ShieldAlert, AlertTriangle } from 'lucide-react';
-import { Palette, SubmitModal, CodeEditor, SaveChip, ShortcutsPopover } from './exam/ExamParts';
+import { Palette, SubmitModal, SaveChip, ShortcutsPopover } from './exam/ExamParts';
+import CodeEditor from './exam/CodeEditor';
 import type { SaveStatus, PaletteFilter } from './exam/ExamParts';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '../utils/theme';
@@ -157,6 +158,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
   // Create a persistent ID for this result log (resumes draft or creates a new one)
   const resultIdRef = useRef(activeDraft ? activeDraft.id : 'result_' + Date.now());
   const lastSavedRef = useRef<{ fingerprint: string; at: number }>({ fingerprint: '', at: 0 });
+  const submittedRef = useRef(false);
 
   // Navigation & States
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
@@ -217,6 +219,8 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
 
   const activeQ = questions[activeQuestionIdx];
   const activeAnswer = activeQ ? (answers[activeQ.id] || '') : '';
+  // Code questions: an empty answer is a real answer, so the starter template must not come back.
+  const activeCode = activeQ ? (answers[activeQ.id] ?? activeQ.codeTemplate ?? '') : '';
 
   // Load the Python engine in the background so Run / Submit are instant and grading never waits on a download
   useEffect(() => {
@@ -461,7 +465,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
       const doc = iframeRef.current.contentDocument;
       if (doc) {
         doc.open();
-        doc.write(answers[activeQ.id] || activeQ.codeTemplate || '');
+        doc.write(answers[activeQ.id] ?? activeQ.codeTemplate ?? '');
         doc.close();
       }
     }
@@ -517,7 +521,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
   // Runs a Python question's test cases and shows them in the console panel
   const runPythonQuestion = async (q: Question) => {
     showToast('Running Python tests... (the first run can take a few seconds)', 'info');
-    const userCode = answers[q.id] || q.codeTemplate || '';
+    const userCode = answers[q.id] ?? q.codeTemplate ?? '';
     updateResultDraft(
       resultIdRef.current,
       { ...answers, [q.id]: userCode },
@@ -537,12 +541,12 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
       const doc = iframeRef.current.contentDocument;
       if (doc) {
         doc.open();
-        doc.write(answers[activeQ.id] || activeQ.codeTemplate || '');
+        doc.write(answers[activeQ.id] ?? activeQ.codeTemplate ?? '');
         doc.close();
       }
       updateResultDraft(
         resultIdRef.current,
-        { ...answers, [activeQ.id]: answers[activeQ.id] || activeQ.codeTemplate || '' },
+        { ...answers, [activeQ.id]: answers[activeQ.id] ?? activeQ.codeTemplate ?? '' },
         getViolationLog(),
         getCameraCaptures()
       ).catch(err => console.error("Draft update failed:", err));
@@ -564,7 +568,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
 
   const processCodeSubmission = (q: Question) => {
     if (q.type === 'practical-html') {
-      const userHtml = answers[q.id] || q.codeTemplate || '';
+      const userHtml = answers[q.id] ?? q.codeTemplate ?? '';
       const passed = userHtml.includes('<form') && userHtml.includes('<input') && userHtml.length > (q.codeTemplate?.length || 0) + 15;
       
       setSubmissionFeedback(prev => ({
@@ -611,7 +615,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
     
     handleRunCode(q);
     
-    const userCode = answers[q.id] || q.codeTemplate || '';
+    const userCode = answers[q.id] ?? q.codeTemplate ?? '';
     let passCount = 0;
     
     q.testCases.forEach(tc => {
@@ -673,7 +677,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
     showToast('Executing code...', 'info');
 
     setTimeout(() => {
-      const userCode = answers[q.id] || q.codeTemplate || '';
+      const userCode = answers[q.id] ?? q.codeTemplate ?? '';
 
       updateResultDraft(
         resultIdRef.current,
@@ -721,26 +725,9 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
   };
 
 
-  // Handles Tab key inside textarea
-  const handleKeyDownTextarea = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const target = e.currentTarget;
-      const start = target.selectionStart;
-      const end = target.selectionEnd;
-      const val = target.value;
-      
-      const q = questions.find(x => x.id === target.name);
-      const pad = q && isPy(q) ? '    ' : '  ';
-      const newVal = val.substring(0, start) + pad + val.substring(end);
-      target.value = newVal;
-      target.selectionStart = target.selectionEnd = start + pad.length;
-
-      handleSelectOption(target.name, newVal);
-    }
-  };
-
   const submitQuiz = async () => {
+    if (submittedRef.current) return; // the timer, a security auto-submit and the button can all fire at once
+    submittedRef.current = true;
     stopSecuritySystem();
     
     if (document.fullscreenElement) {
@@ -762,8 +749,13 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
     const pyPass: Record<string, { pass: number; total: number }> = {};
     for (const q of questions) {
       if (!isPy(q)) continue;
-      const res = await runPythonFunctionTests(answers[q.id] || q.codeTemplate || '', q.codeTemplate, q.testCases || [], { forbidden: q.forbiddenCalls });
-      pyPass[q.id] = { pass: res.filter(r => r.passed).length, total: Math.max(1, res.length) };
+      try {
+        const res = await runPythonFunctionTests(answers[q.id] ?? q.codeTemplate ?? '', q.codeTemplate, q.testCases || [], { forbidden: q.forbiddenCalls, timeoutMs: 4000 });
+        pyPass[q.id] = { pass: res.filter(r => r.passed).length, total: Math.max(1, res.length) };
+      } catch (err) {
+        console.error('Python grading failed for', q.id, err);
+        pyPass[q.id] = { pass: 0, total: Math.max(1, (q.testCases || []).length) };
+      }
     }
 
     questions.forEach(q => {
@@ -808,7 +800,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
           wrongAnswers++;
         }
       } else if (q.type === 'practical-html') {
-        const userHtml = ans || q.codeTemplate || '';
+        const userHtml = ans ?? q.codeTemplate ?? '';
         if (q.id === 'q_html_coding' || q.questionText.toLowerCase().includes('card') || q.questionText.toLowerCase().includes('profile')) {
           const evalResult = evaluateHtmlCssCoding(userHtml);
           if (evalResult.passed) {
@@ -836,7 +828,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
           if (pass > 0) marksObtained += Math.floor((pass / total) * q.marks);
         }
       } else if (q.type === 'coding' || q.type === 'practical-java') {
-        const userCode = ans || q.codeTemplate || '';
+        const userCode = ans ?? q.codeTemplate ?? '';
         let passCount = 0;
         const totalCases = q.testCases?.length || 1;
 
@@ -1171,10 +1163,10 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
                   {feedbackBanner}
                   <CodeEditor
                     name={activeQ.id}
-                    value={activeAnswer || activeQ.codeTemplate || ''}
+                    language="html"
+                    value={activeCode}
                     placeholder="<!-- Write your HTML template code here -->"
                     onChange={(v) => handleSelectOption(activeQ.id, v)}
-                    onKeyDown={handleKeyDownTextarea}
                   />
                 </div>
                 {splitter}
@@ -1218,9 +1210,9 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
                   {feedbackBanner}
                   <CodeEditor
                     name={activeQ.id}
-                    value={activeAnswer || activeQ.codeTemplate || ''}
+                    language={isPy(activeQ) ? 'python' : 'java'}
+                    value={activeCode}
                     onChange={(v) => handleSelectOption(activeQ.id, v)}
-                    onKeyDown={handleKeyDownTextarea}
                   />
                   <div className="xm-term" aria-label="Sandbox execution output">
                     <div className="xm-term__head">$ sandbox output</div>

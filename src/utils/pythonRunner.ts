@@ -194,9 +194,19 @@ export async function runPythonFunctionTests(
   for (const t of tests) {
     if (!engineReady && !(await warmUpPython())) { results.push({ input: t.input, expected: t.expected, actual: 'Python engine could not restart', passed: false }); continue; }
     const r = await runOnce('call', code, '', opts.timeoutMs ?? 5000, { entry, argExpr: t.input, expected: t.expected, forbidden: opts.forbidden || [] });
-    if (r.timedOut) { results.push({ input: t.input, expected: t.expected, actual: r.error || 'Time limit exceeded', passed: false }); continue; }
+    if (r.timedOut) {
+      // The same program will time out on every case; report the rest without burning more time.
+      const msg = r.error || 'Time limit exceeded';
+      for (let k = results.length; k < tests.length; k++) results.push({ input: tests[k].input, expected: tests[k].expected, actual: msg, passed: false });
+      break;
+    }
     if (!r.ok) { results.push({ input: t.input, expected: t.expected, actual: r.error || 'Error', passed: false }); continue; }
     results.push({ input: t.input, expected: t.expected, actual: r.actual ?? '', passed: !!r.passed });
+    // A syntax error or a missing function fails identically for every case.
+    if (!r.passed && r.status === 'error' && /^(SyntaxError|IndentationError|TabError|NameError: function)/.test(r.actual || '')) {
+      for (let k = results.length; k < tests.length; k++) results.push({ input: tests[k].input, expected: tests[k].expected, actual: r.actual ?? '', passed: false });
+      break;
+    }
   }
   return results;
 }

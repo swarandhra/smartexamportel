@@ -1,6 +1,5 @@
-import { useRef, useState } from 'react';
-import type { KeyboardEvent, UIEvent } from 'react';
-import { Check, Flag, X, Keyboard, Loader2, CloudCheck, CloudOff, AlertTriangle } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Flag, Keyboard, Loader2, CloudCheck, CloudOff, AlertTriangle } from 'lucide-react';
 import type { Question } from '../../utils/db';
 
 export type SaveStatus = { s: 'idle' | 'saving' | 'saved' | 'offline'; at?: number };
@@ -126,28 +125,4 @@ export function SubmitModal({ answered, unanswered, marked, busy, onConfirm, onC
       </div>
     </div>
   );
-}
-
-interface EditorProps {
-  name: string; value: string; placeholder?: string;
-  onChange: (v: string) => void;
-  onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
-}
-export function CodeEditor({ name, value, placeholder, onChange, onKeyDown }: EditorProps) {
-  const gutter = useRef<HTMLDivElement>(null);
-  const lines = Math.max(1, value.split('\n').length);
-  const sync = (e: UIEvent<HTMLTextAreaElement>) => { if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop; };
-  return (
-    <div className="xm-editor">
-      <div className="xm-editor__gutter" ref={gutter} aria-hidden="true">
-        {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
-      </div>
-      <textarea className="xm-editor__area" name={name} value={value} placeholder={placeholder} spellCheck={false} autoComplete="off"
-        onChange={e => onChange(e.target.value)} onKeyDown={onKeyDown} onScroll={sync} wrap="off" />
-    </div>
-  );
-}
-
-export function CloseBtn({ onClick, label }: { onClick: () => void; label: string }) {
-  return <button type="button" className="ui-btn ui-btn--ghost ui-btn--icon" onClick={onClick} aria-label={label}><X size={18} strokeWidth={1.75} /></button>;
 }

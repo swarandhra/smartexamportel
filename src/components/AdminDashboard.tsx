@@ -8,7 +8,7 @@ import {
   LayoutGrid, SquarePlus, ClipboardList, BarChart3, Settings, LogOut, PanelLeftClose, PanelLeftOpen, Moon, Sun, Plus, Download, Search, Trash2,
   EllipsisVertical, Clock, HelpCircle, Trophy, Target, RotateCcw, CalendarRange, ChevronDown, ChevronRight, GripVertical, X, Upload, CheckCircle2,
   XCircle, ListChecks, Code2, Globe, FileCode2, ToggleLeft, TextCursorInput, AlignLeft, Printer, ShieldCheck, Users, Percent, TrendingUp,
-  AlertTriangle, FileQuestion, FileText, FileSearch, Save, LayoutDashboard, GraduationCap,
+  AlertTriangle, FileQuestion, FileText, FileSearch, Save, LayoutDashboard, GraduationCap, Loader2,
 } from 'lucide-react';
 import { useTheme } from '../utils/theme';
 import OverviewTab from './admin/OverviewTab';
@@ -242,21 +242,24 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   // Python questions are re-graded in the browser for the audit breakdown
   const [pyGrades, setPyGrades] = useState<Record<string, { pass: number; total: number }>>({});
+  const [pyGrading, setPyGrading] = useState(false);
   useEffect(() => {
     setPyGrades({});
+    setPyGrading(false);
     if (!selectedResult) return;
     const ex = exams.find(e => e.id === selectedResult.examId);
     const pyQs = (ex?.questions || []).filter(q => q.codingLanguage === 'python' && (q.type === 'coding' || q.type === 'practical-java'));
     if (pyQs.length === 0) return;
     let cancelled = false;
+    setPyGrading(true);
     (async () => {
       const m: Record<string, { pass: number; total: number }> = {};
       for (const q of pyQs) {
-        const r = await runPythonFunctionTests(selectedResult.answers[q.id] || q.codeTemplate || '', q.codeTemplate, q.testCases || [], { forbidden: q.forbiddenCalls });
+        const r = await runPythonFunctionTests(selectedResult.answers[q.id] ?? q.codeTemplate ?? '', q.codeTemplate, q.testCases || [], { forbidden: q.forbiddenCalls });
         m[q.id] = { pass: r.filter(x => x.passed).length, total: Math.max(1, r.length) };
         if (cancelled) return;
       }
-      if (!cancelled) setPyGrades(m);
+      if (!cancelled) { setPyGrades(m); setPyGrading(false); }
     })();
     return () => { cancelled = true; };
   }, [selectedResult, exams]);
@@ -771,7 +774,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         const isQuery1 = q.id === 'q_sql1' || q.questionText.includes('Student and Course');
         isCorrect = isQuery1 ? evaluateSqlJoin1(ans || '') : evaluateSqlJoin2(ans || '');
       } else if (q.type === 'practical-html') {
-        const userHtml = ans || q.codeTemplate || '';
+        const userHtml = ans ?? q.codeTemplate ?? '';
         if (isFinalExam && (q.id === 'q_html_coding' || q.questionText.toLowerCase().includes('card') || q.questionText.toLowerCase().includes('profile'))) {
           const evalResult = evaluateHtmlCssCoding(userHtml);
           if (evalResult.passed) {
@@ -791,7 +794,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           else if (g.pass > 0) partialMarks = Math.floor((g.pass / g.total) * q.marks);
         }
       } else if (q.type === 'coding' || q.type === 'practical-java') {
-        const userCode = ans || q.codeTemplate || '';
+        const userCode = ans ?? q.codeTemplate ?? '';
         let passCount = 0;
         const totalCases = q.testCases?.length || 1;
 
@@ -1472,7 +1475,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                 {matchingExam && (
                   <div className="report-section ad-sec">
-                    <h4>Detailed sectional grade breakdown</h4>
+                    <h4>
+                      Detailed sectional grade breakdown
+                      {pyGrading && <span className="ui-badge ui-badge--info" style={{ marginLeft: 'auto', textTransform: 'none', letterSpacing: 0 }}>
+                        <Loader2 size={13} className="ui-spinner" /> Re-running Python tests…
+                      </span>}
+                    </h4>
                     <div className="ad-grade">
                       {isFinalExam ? (
                         <>
