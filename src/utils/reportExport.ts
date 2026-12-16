@@ -1,11 +1,12 @@
-// reportExport.ts - puts the Integrity Report into the downloadable reports.
-// The CSV gets the integrity data as extra flattened columns; the Excel export keeps the same
-// rows and adds a link at the end of each one that opens that student's full report on its own sheet.
-import type { Result, Violation } from './db';
-import { buildXlsx, downloadBlob, safeSheetName } from './xlsx';
-import type { Cell, Sheet } from './xlsx';
+// reportExport.ts - builds the Student Results CSV.
+// Beyond marks and violations it carries the Integrity Report (violation log, webcam audits,
+// submitted answers) and a coding section showing how many test cases each student passed
+// per coding question, re-run with the same graders the exam used.
+import type { Exam, Result, Violation } from './db';
+import { codingQuestions, gradeCodingAnswer, preparePythonGrading } from './codeGrading';
+import type { CaseScore } from './codeGrading';
 
-/** Columns shared by both exports (everything that was already in the CSV). */
+/** Columns that were already in the CSV. */
 export const BASE_HEADERS = [
   'Student Name', 'Roll Number', 'Exam Name', 'Date', 'Start Time', 'End Time',
   'Total Questions', 'Correct Answers', 'Wrong Answers', 'Marks Obtained', 'Total Marks',
@@ -13,7 +14,7 @@ export const BASE_HEADERS = [
   'Microphone Violations', 'Full Screen Violations', 'Tab Switches', 'Total Violations',
 ];
 
-/** Integrity Report columns, appended to the CSV. */
+/** Integrity Report columns. */
 export const INTEGRITY_HEADERS = [
   'Integrity Status', 'Violation Types', 'Violation Log', 'Webcam Captures', 'Capture Times',
   'Questions Answered', 'Submitted Answers',
@@ -40,15 +41,15 @@ function violationTypes(r: Result): string {
   return [...counts.entries()].map(([t, n]) => `${t} x${n}`).join(', ');
 }
 
-/** One line per violation, flattened so it stays inside a single CSV cell. */
-function violationLogText(r: Result, sep = ' | '): string {
+/** One entry per violation, flattened so it stays inside a single CSV cell. */
+function violationLogText(r: Result): string {
   return log(r)
     .map(v => {
       const warn = v.warningNumber ? ` (warning ${v.warningNumber})` : '';
       const detail = v.details ? `: ${v.details}` : '';
       return `${v.time} - ${v.type}${warn}${detail}`;
     })
-    .join(sep);
+    .join(' | ');
 }
 
 const oneLine = (s: string) => s.replace(/\r/g, '').replace(/\n/g, ' ⏎ ');
@@ -66,96 +67,93 @@ export function integrityValues(r: Result): (string | number)[] {
   ];
 }
 
+/** First line of the question text, short enough to sit in a header or summary cell. */
+function shortTitle(text: string): string {
+  const first = (text || '').split('\n').find(l => l.trim()) || 'Coding question';
+  return first.trim().slice(0, 48);
+}
+
+const verdict = (s: CaseScore) =>
+  s.error ? `NOT GRADED (${s.error})`
+    : !s.attempted ? 'not attempted'
+    : s.passed === s.total ? 'all passed'
+    : s.passed === 0 ? 'none passed'
+    : 'partial';
+
 // ─── CSV ─────────────────────────────────────────────────────────────────────
-export function buildResultsCsv(results: Result[]): string {
+/**
+ * Re-runs every student's coding answers, so this is async and can take a while for a
+ * large class. `onProgress` reports students completed.
+ */
+export async function buildResultsCsv(
+  results: Result[],
+  exams: Exam[] = [],
+  onProgress?: (done: number, total: number) => void
+): Promise<string> {
   const sorted = [...results].sort((a, b) => b.marksObtained - a.marksObtained);
-  const headers = [...BASE_HEADERS, ...INTEGRITY_HEADERS];
-  const quote = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  return [
-    headers.join(','),
-    ...sorted.map(r => [...baseValues(r), ...integrityValues(r)].map(quote).join(',')),
-  ].join('\n');
-}
+  const examById = new Map(exams.map(e => [e.id, e]));
 
-// ─── Excel ───────────────────────────────────────────────────────────────────
-function reportSheet(r: Result, name: string): Sheet {
-  const rows: Cell[][] = [];
-  const h = (t: string) => rows.push([{ text: t, bold: true }]);
-  const kv = (k: string, v: string | number) => rows.push([{ text: k, bold: true }, String(v ?? '')]);
+  // How many coding-question column pairs the sheet needs.
+  let maxCoding = 0;
+  for (const r of sorted) maxCoding = Math.max(maxCoding, codingQuestions(examById.get(r.examId)).length);
 
-  rows.push([{ text: `Integrity Report - ${r.studentName} (${r.rollNumber})`, bold: true }]);
-  rows.push([{ link: '<- Back to Summary', sheet: 'Summary' }]);
-  rows.push([]);
-
-  h('Attempt summary');
-  kv('Exam', r.examName);
-  kv('Completion date', r.date);
-  kv('Start time', r.startTime);
-  kv('End time', r.endTime);
-  kv('Time taken', r.timeTaken);
-  kv('Final score', `${r.marksObtained} / ${r.totalMarks} (${(r.percentage ?? 0).toFixed(1)}%)`);
-  kv('Status', r.status);
-  rows.push([]);
-
-  h('Violation counts');
-  kv('Camera', r.cameraViolations);
-  kv('Microphone / voice', r.microphoneViolations);
-  kv('Full screen exits', r.fullscreenViolations);
-  kv('Tab switches', r.tabSwitchingCount);
-  kv('Total violations', r.totalViolations);
-  rows.push([]);
-
-  const vlog = log(r);
-  h(`Anti-cheating log (${vlog.length})`);
-  if (vlog.length === 0) {
-    rows.push(['Perfect integrity. No browser violations detected.']);
-  } else {
-    rows.push([
-      { text: 'Time', bold: true }, { text: 'Violation type', bold: true },
-      { text: 'Warning #', bold: true }, { text: 'Details', bold: true },
-    ]);
-    for (const v of vlog) rows.push([v.time, v.type, v.warningNumber ?? '-', { text: v.details || '', wrap: true }]);
-  }
-  rows.push([]);
-
-  const snaps = caps(r);
-  h(`Webcam audits (${snaps.length})`);
-  if (snaps.length === 0) rows.push(['No webcam captures stored for this attempt.']);
-  else snaps.forEach((c, i) => rows.push([`Capture ${i + 1}`, c.timestamp]));
-  rows.push([]);
-
-  const answers = answerPairs(r);
-  h(`Submitted answers (${answers.length})`);
-  if (answers.length === 0) {
-    rows.push(['No answers recorded.']);
-  } else {
-    rows.push([{ text: 'Question ID', bold: true }, { text: 'Answer', bold: true }]);
-    for (const [q, a] of answers) rows.push([q, { text: a, wrap: true }]);
+  // Load the Python engine before grading anybody: a half-loaded engine would mark a whole class zero.
+  if (maxCoding > 0) {
+    const allCoding = exams.flatMap(e => codingQuestions(e));
+    if (!(await preparePythonGrading(allCoding))) {
+      throw new Error('the Python engine could not load, so coding test cases cannot be scored. Check the internet connection and try again.');
+    }
   }
 
-  return { name, cols: [22, 70, 12, 40], rows };
+  const codingHeaders: string[] = [];
+  if (maxCoding > 0) {
+    codingHeaders.push('Coding Tests Passed', 'Coding Tests Total', 'Coding Summary');
+    for (let i = 1; i <= maxCoding; i++) {
+      codingHeaders.push(`Code Q${i} Question`, `Code Q${i} Tests Passed`, `Code Q${i} Tests Total`, `Code Q${i} Result`);
+    }
+  }
+
+  const rows: string[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const r = sorted[i];
+    const values: (string | number)[] = [...baseValues(r), ...integrityValues(r)];
+
+    if (maxCoding > 0) {
+      const qs = codingQuestions(examById.get(r.examId));
+      const scores: CaseScore[] = [];
+      for (const q of qs) scores.push(await gradeCodingAnswer(q, r.answers?.[q.id]));
+
+      const passed = scores.reduce((a, s) => a + s.passed, 0);
+      const total = scores.reduce((a, s) => a + s.total, 0);
+      const summary = qs
+        .map((q, k) => `Q${k + 1} ${shortTitle(q.questionText)}: ${scores[k].passed}/${scores[k].total} ${verdict(scores[k])}`)
+        .join(' | ');
+
+      values.push(qs.length ? passed : '', qs.length ? total : '', summary);
+      for (let k = 0; k < maxCoding; k++) {
+        if (k < qs.length) {
+          values.push(shortTitle(qs[k].questionText), scores[k].passed, scores[k].total, verdict(scores[k]));
+        } else {
+          values.push('', '', '', '');
+        }
+      }
+    }
+
+    const quote = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    rows.push(values.map(quote).join(','));
+    onProgress?.(i + 1, sorted.length);
+  }
+
+  return [[...BASE_HEADERS, ...INTEGRITY_HEADERS, ...codingHeaders].join(','), ...rows].join('\n');
 }
 
-export function downloadResultsExcel(results: Result[], examName = 'All_Exams'): void {
-  if (results.length === 0) return;
-  const sorted = [...results].sort((a, b) => b.marksObtained - a.marksObtained);
-
-  const taken = new Set<string>(['summary']);
-  const sheetNames = sorted.map(r => safeSheetName(`${r.rollNumber} ${r.studentName}`, taken));
-
-  const summary: Sheet = {
-    name: 'Summary',
-    cols: [22, 14, 28, 12, 11, 11, 9, 9, 9, 9, 9, 10, 9, 12, 9, 9, 9, 9, 9, 18],
-    rows: [
-      [...BASE_HEADERS, 'Integrity Report'].map(t => ({ text: t, bold: true })),
-      ...sorted.map((r, i) => [
-        ...baseValues(r),
-        { link: log(r).length === 0 ? 'Open report (clean)' : `Open report (${log(r).length})`, sheet: sheetNames[i] },
-      ] as Cell[]),
-    ],
-  };
-
-  const sheets = [summary, ...sorted.map((r, i) => reportSheet(r, sheetNames[i]))];
-  const stamp = new Date().toISOString().slice(0, 10);
-  downloadBlob(buildXlsx(sheets), `Smart_Exam_${examName.replace(/\s+/g, '_')}_Results_${stamp}.xlsx`);
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

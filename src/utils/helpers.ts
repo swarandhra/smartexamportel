@@ -1,9 +1,8 @@
 // helpers.ts - Helper Functions & API Integrations
 
 import { getSettings, getOfflineQueue, clearOfflineQueue, addToOfflineQueue } from './db';
-import type { Result } from './db';
-import { buildResultsCsv } from './reportExport';
-import { downloadBlob } from './xlsx';
+import type { Exam, Result } from './db';
+import { buildResultsCsv, downloadBlob } from './reportExport';
 
 // Send student's result to the configured Google Apps Script Web App URL
 export async function saveResultToGoogleSheet(resultData: Result): Promise<{ success: boolean; reason?: string; error?: string }> {
@@ -124,10 +123,16 @@ async function saveResultToGoogleSheetWithoutQueueing(resultData: Result): Promi
   }
 }
 
-// Download Results as CSV (includes the Integrity Report columns)
-export function downloadResultsCSV(results: Result[], examName = 'All_Exams'): void {
+// Download Results as CSV (marks, Integrity Report and coding test-case results)
+export async function downloadResultsCSV(
+  results: Result[],
+  examName = 'All_Exams',
+  exams: Exam[] = [],
+  onProgress?: (done: number, total: number) => void
+): Promise<void> {
   if (results.length === 0) return;
-  const blob = new Blob(['\ufeff' + buildResultsCsv(results)], { type: 'text/csv;charset=utf-8;' });
+  const csv = await buildResultsCsv(results, exams, onProgress);
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
   downloadBlob(blob, `Smart_Exam_${examName.replace(/\s+/g, '_')}_Results_${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
