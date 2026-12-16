@@ -2,6 +2,8 @@
 
 import { getSettings, getOfflineQueue, clearOfflineQueue, addToOfflineQueue } from './db';
 import type { Result } from './db';
+import { buildResultsCsv } from './reportExport';
+import { downloadBlob } from './xlsx';
 
 // Send student's result to the configured Google Apps Script Web App URL
 export async function saveResultToGoogleSheet(resultData: Result): Promise<{ success: boolean; reason?: string; error?: string }> {
@@ -122,54 +124,11 @@ async function saveResultToGoogleSheetWithoutQueueing(resultData: Result): Promi
   }
 }
 
-// Download Results as Excel/CSV
+// Download Results as CSV (includes the Integrity Report columns)
 export function downloadResultsCSV(results: Result[], examName = 'All_Exams'): void {
   if (results.length === 0) return;
-
-  const sortedResults = [...results].sort((a, b) => b.marksObtained - a.marksObtained);
-
-  const headers = [
-    'Student Name', 'Roll Number', 'Exam Name', 'Date', 'Start Time', 'End Time',
-    'Total Questions', 'Correct Answers', 'Wrong Answers', 'Marks Obtained', 'Total Marks',
-    'Percentage', 'Pass/Fail', 'Time Taken', 'Camera Violations',
-    'Microphone Violations', 'Full Screen Violations', 'Tab Switches', 'Total Violations'
-  ];
-
-  const rows = sortedResults.map(r => [
-    r.studentName,
-    r.rollNumber,
-    r.examName,
-    r.date,
-    r.startTime,
-    r.endTime,
-    r.totalQuestions,
-    r.correctAnswers,
-    r.wrongAnswers,
-    r.marksObtained,
-    r.totalMarks,
-    r.percentage.toFixed(1) + '%',
-    r.status,
-    r.timeTaken,
-    r.cameraViolations,
-    r.microphoneViolations,
-    r.fullscreenViolations,
-    r.tabSwitchingCount,
-    r.totalViolations
-  ]);
-
-  const csvContent = [
-    headers.join(','),
-    ...rows.map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
-  ].join('\n');
-
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', `Smart_Exam_${examName.replace(/\s+/g, '_')}_Results_${new Date().toISOString().slice(0, 10)}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  const blob = new Blob(['\ufeff' + buildResultsCsv(results)], { type: 'text/csv;charset=utf-8;' });
+  downloadBlob(blob, `Smart_Exam_${examName.replace(/\s+/g, '_')}_Results_${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 // Format duration in seconds to human readable

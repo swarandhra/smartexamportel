@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { getExams, addExam, deleteExam, getResults, getSettings, saveSettings } from '../utils/db';
 import type { Exam, Question, Result } from '../utils/db';
 import { downloadResultsCSV } from '../utils/helpers';
+import { downloadResultsExcel } from '../utils/reportExport';
 import { showToast, showModal } from '../utils/notifications';
 import { transpileJavaToJS, extractMethodName, runTestCase } from '../utils/javaTranspiler'; 
 import {
   LayoutGrid, SquarePlus, ClipboardList, BarChart3, Settings, LogOut, PanelLeftClose, PanelLeftOpen, Moon, Sun, Plus, Download, Search, Trash2,
   EllipsisVertical, Clock, HelpCircle, Trophy, Target, RotateCcw, CalendarRange, ChevronDown, ChevronRight, GripVertical, X, Upload, CheckCircle2,
   XCircle, ListChecks, Code2, Globe, FileCode2, ToggleLeft, TextCursorInput, AlignLeft, Printer, ShieldCheck, Users, Percent, TrendingUp,
-  AlertTriangle, FileQuestion, FileText, FileSearch, Save, LayoutDashboard, GraduationCap, Loader2,
+  AlertTriangle, FileQuestion, FileText, FileSearch, Save, LayoutDashboard, GraduationCap, Loader2, FileSpreadsheet,
 } from 'lucide-react';
 import { useTheme } from '../utils/theme';
 import OverviewTab from './admin/OverviewTab';
@@ -664,9 +665,21 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     syncData();
   };
 
-  // CSV download trigger
+  // Download triggers. Both include the Integrity Report: the CSV as extra columns,
+  // the Excel as a linked per-student sheet at the end of each row.
+  const exportName = () => (selectedExamFilter === 'All' ? 'All_Exams' : selectedExamFilter);
   const handleExportCSV = () => {
-    downloadResultsCSV(filteredResults);
+    if (filteredResults.length === 0) { showToast('No results to download.', 'warning'); return; }
+    downloadResultsCSV(filteredResults, exportName());
+  };
+  const handleExportExcel = () => {
+    if (filteredResults.length === 0) { showToast('No results to download.', 'warning'); return; }
+    try {
+      downloadResultsExcel(filteredResults, exportName());
+      showToast(`Excel ready: ${filteredResults.length} row(s), each linking to its Integrity Report.`, 'success');
+    } catch (e: any) {
+      showToast('Could not build the Excel file: ' + (e?.message || 'unknown error'), 'error');
+    }
   };
 
   // PDF Print trigger
@@ -945,7 +958,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 <button role="tab" aria-selected={creationMode === 'json'} className={creationMode === 'json' ? 'is-on' : ''} onClick={() => setCreationMode('json')}>JSON bulk import</button>
               </div>
             )}
-            {activeTab === 'results' && <button className="ui-btn ui-btn--secondary" onClick={handleExportCSV}><Download size={18} strokeWidth={1.75} /> Download CSV</button>}
+            {activeTab === 'results' && (
+              <>
+                <button className="ui-btn ui-btn--secondary" onClick={handleExportCSV}><Download size={18} strokeWidth={1.75} /> Download CSV</button>
+                <button className="ui-btn ui-btn--primary" onClick={handleExportExcel}><FileSpreadsheet size={18} strokeWidth={1.75} /> Download Excel</button>
+              </>
+            )}
           </div>
         </header>
 
