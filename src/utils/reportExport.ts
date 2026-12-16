@@ -14,11 +14,9 @@ export const BASE_HEADERS = [
   'Microphone Violations', 'Full Screen Violations', 'Tab Switches', 'Total Violations',
 ];
 
-/** Integrity Report columns. */
-export const INTEGRITY_HEADERS = [
-  'Integrity Status', 'Violation Types', 'Violation Log', 'Webcam Captures', 'Capture Times',
-  'Questions Answered', 'Submitted Answers',
-];
+/** Integrity Report columns. The full violation log, webcam captures and submitted answers
+ *  are deliberately left out of the sheet; they stay in the on-screen Integrity Report. */
+export const INTEGRITY_HEADERS = ['Integrity Status', 'Violation Types', 'Questions Answered'];
 
 export function baseValues(r: Result): (string | number)[] {
   return [
@@ -30,7 +28,6 @@ export function baseValues(r: Result): (string | number)[] {
 }
 
 const log = (r: Result): Violation[] => (Array.isArray(r.violationLog) ? r.violationLog : []);
-const caps = (r: Result) => (Array.isArray(r.cameraCaptures) ? r.cameraCaptures : []);
 const answerPairs = (r: Result): [string, string][] =>
   r.answers && typeof r.answers === 'object' ? Object.entries(r.answers).map(([k, v]) => [k, String(v ?? '')]) : [];
 
@@ -41,29 +38,11 @@ function violationTypes(r: Result): string {
   return [...counts.entries()].map(([t, n]) => `${t} x${n}`).join(', ');
 }
 
-/** One entry per violation, flattened so it stays inside a single CSV cell. */
-function violationLogText(r: Result): string {
-  return log(r)
-    .map(v => {
-      const warn = v.warningNumber ? ` (warning ${v.warningNumber})` : '';
-      const detail = v.details ? `: ${v.details}` : '';
-      return `${v.time} - ${v.type}${warn}${detail}`;
-    })
-    .join(' | ');
-}
-
-const oneLine = (s: string) => s.replace(/\r/g, '').replace(/\n/g, ' ⏎ ');
-
 export function integrityValues(r: Result): (string | number)[] {
-  const answers = answerPairs(r);
   return [
     log(r).length === 0 ? 'Clean - no violations detected' : `${log(r).length} event(s) logged`,
     violationTypes(r),
-    violationLogText(r),
-    caps(r).length,
-    caps(r).map(c => c.timestamp).join(' | '),
-    answers.length,
-    answers.map(([q, a]) => `${q} = ${oneLine(a)}`).join(' | '),
+    answerPairs(r).length,
   ];
 }
 

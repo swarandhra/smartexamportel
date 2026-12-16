@@ -673,7 +673,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     setExporting({ done: 0, total: filteredResults.length });
     try {
       await downloadResultsCSV(filteredResults, examName, exams, (done, total) => setExporting({ done, total }));
-      showToast(`CSV ready: ${filteredResults.length} student(s), with the integrity log and coding test results.`, 'success');
+      showToast(`CSV ready: ${filteredResults.length} student(s), with violation summary and coding test results.`, 'success');
     } catch (e: any) {
       showToast('Could not build the CSV: ' + (e?.message || 'unknown error'), 'error');
     } finally {
