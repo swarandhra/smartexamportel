@@ -3,7 +3,7 @@
 // same runner the exam uses, so a report shows the same pass counts the exam graded with.
 import type { Exam, Question } from './db';
 import { transpileJavaToJS, extractMethodName, runTestCase } from './javaTranspiler';
-import { runPythonFunctionTests, warmUpPython } from './pythonRunner';
+import { runPythonFunctionTests, warmUpPython, setPythonPackages, packagesForSource } from './pythonRunner';
 
 export interface CaseScore { passed: number; total: number; attempted: boolean; error?: string }
 
@@ -52,7 +52,9 @@ function gradeJava(q: Question, userCode: string): number {
  * would silently score zero. Returns false if it cannot load.
  */
 export async function preparePythonGrading(questions: Question[]): Promise<boolean> {
-  if (!questions.some(isPythonQuestion)) return true;
+  const pyQs = questions.filter(isPythonQuestion);
+  if (pyQs.length === 0) return true;
+  setPythonPackages(packagesForSource(pyQs.flatMap(q => [q.codeTemplate, q.questionText])));
   return warmUpPython();
 }
 

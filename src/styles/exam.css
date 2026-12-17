@@ -200,3 +200,9 @@ kbd { font: 600 11.5px var(--font-mono); padding: 2px 6px; border-radius: 6px; b
   .xm-nav, .xm-q, .xm-opt, .xm-cell, .xm-modal__card, .xm-alert { transition: none; animation: none; }
   .xm-timer.is-crit { animation: none; }
 }
+
+/* Python environment status chip in the code workspace toolbar */
+.xm-pyenv { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-full);
+  background: var(--code-btn); border: 1px solid var(--ws-line); color: var(--ws-muted); font: 600 11.5px var(--font); white-space: nowrap; }
+.xm-pyenv.is-ready { color: var(--code-ok); border-color: var(--code-ok-bg); }
+.xm-pyenv.is-failed { color: var(--code-bad); border-color: var(--code-bad-bg); cursor: pointer; }

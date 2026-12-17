@@ -4,12 +4,12 @@ import type { Exam, Question, Result } from '../utils/db';
 import { startSecuritySystem, stopSecuritySystem, requestFullscreen, getViolationLog, getCameraCaptures } from '../utils/security';
 import { saveResultToGoogleSheet, formatDuration } from '../utils/helpers';
 import { transpileJavaToJS, extractMethodName, runTestCase } from '../utils/javaTranspiler';
-import { runPythonFunctionTests, warmUpPython } from '../utils/pythonRunner';
+import { runPythonFunctionTests, warmUpPython, setPythonPackages, packagesForSource } from '../utils/pythonRunner';
 
 import { showModal, showConfirm, showToast } from '../utils/notifications';
 import WarningOverlay from './WarningOverlay';
 import { Clock, Menu, X, Flag, Eraser, ArrowLeft, ArrowRight, Send, Check, Play, Rocket, Globe, ShieldAlert, AlertTriangle } from 'lucide-react';
-import { Palette, SubmitModal, SaveChip, ShortcutsPopover } from './exam/ExamParts';
+import { Palette, SubmitModal, SaveChip, ShortcutsPopover, PyEnvChip } from './exam/ExamParts';
 import CodeEditor from './exam/CodeEditor';
 import type { SaveStatus, PaletteFilter } from './exam/ExamParts';
 import ThemeToggle from './ThemeToggle';
@@ -222,9 +222,13 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
   // Code questions: an empty answer is a real answer, so the starter template must not come back.
   const activeCode = activeQ ? (answers[activeQ.id] ?? activeQ.codeTemplate ?? '') : '';
 
-  // Load the Python engine in the background so Run / Submit are instant and grading never waits on a download
+  // Load the Python engine (and numpy / pandas / matplotlib if the exam needs them) in the background,
+  // so Run and Submit are instant and grading never waits on a download.
   useEffect(() => {
-    if (questions.some(isPy)) warmUpPython();
+    const pyQs = questions.filter(isPy);
+    if (pyQs.length === 0) return;
+    setPythonPackages(packagesForSource(pyQs.flatMap(q => [q.codeTemplate, q.questionText])));
+    warmUpPython();
   }, [questions]);
 
   // 1. Structure questions and shuffles
@@ -1202,6 +1206,7 @@ export default function ExamEngine({ exam, student, activeDraft, onFinished }: E
                 <div className="xm-ws__right">
                   <div className="xm-ws__bar">
                     <span className="xm-ws__lang">{isPy(activeQ) ? 'Python 3' : 'Java (JDK 21)'}</span>
+                    {isPy(activeQ) && <PyEnvChip />}
                     <div className="xm-ws__btns">
                       <button className="ui-btn ui-btn--secondary" onClick={() => handleRunCode(activeQ)}><Play size={15} strokeWidth={1.75} /> Run code</button>
                       <button className="ui-btn ui-btn--ok" onClick={() => handleSubmitCode(activeQ)}><Rocket size={15} strokeWidth={1.75} /> Submit code</button>

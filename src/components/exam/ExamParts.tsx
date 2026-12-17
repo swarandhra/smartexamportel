@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Flag, Keyboard, Loader2, CloudCheck, CloudOff, AlertTriangle } from 'lucide-react';
+import { Check, Flag, Keyboard, Loader2, CloudCheck, CloudOff, AlertTriangle, CircleCheck, TriangleAlert } from 'lucide-react';
+import { usePythonStatus, warmUpPython } from '../../utils/pythonRunner';
 import type { Question } from '../../utils/db';
 
 export type SaveStatus = { s: 'idle' | 'saving' | 'saved' | 'offline'; at?: number };
@@ -125,4 +126,20 @@ export function SubmitModal({ answered, unanswered, marked, busy, onConfirm, onC
       </div>
     </div>
   );
+}
+
+/** Shows whether the Python environment (numpy / pandas / matplotlib) has finished downloading. */
+export function PyEnvChip() {
+  const status = usePythonStatus();
+  if (status === 'ready') {
+    return <span className="xm-pyenv is-ready"><CircleCheck size={13} strokeWidth={2} /> Python ready</span>;
+  }
+  if (status === 'failed') {
+    return (
+      <button type="button" className="xm-pyenv is-failed" onClick={() => warmUpPython()}>
+        <TriangleAlert size={13} strokeWidth={2} /> Python failed - retry
+      </button>
+    );
+  }
+  return <span className="xm-pyenv"><Loader2 size={13} className="ui-spinner" /> Python environment loading...</span>;
 }
